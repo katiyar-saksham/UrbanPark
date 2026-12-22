@@ -8,15 +8,26 @@ UrbanPark is a peer-to-peer parking slot sharing platform for India where space 
 - Owner listing management (create, update, soft-deactivate) and non-overlapping weekly availability rules
 - Public geospatial parking search (`ST_Distance_Sphere` + bounding box) filtered by date, time window, radius, and vehicle type (`BIKE`, `CAR`, `SUV`)
 - Concurrency-safe booking creation with pessimistic row locking to prevent double bookings
-- Booking lifecycle transitions (`PENDING` -> `CONFIRMED` -> `COMPLETED`, `CANCELLED` with mock refund) and simulated payment
-- Owner dashboard for booking history, status filtering, and earnings breakdown (gross, platform fee, net)
+- Booking lifecycle transitions (`PENDING` -> `CONFIRMED` -> `COMPLETED`, `CANCELLED` with mock refund), automatic expiry of stale `PENDING` bookings (`@Scheduled`, default 15 min), and simulated payment
+- Owner dashboard for listing management, booking history, status filtering, and earnings breakdown (gross, platform fee, net)
 - OpenAPI / Swagger UI documentation with Bearer JWT support
+
+## Live Demo
+
+- **Frontend**: https://urbanppark.vercel.app
+- **Demo accounts** (password for all: `Demo@1234`):
+  - Owners: `owner1@urbanpark.demo`, `owner2@urbanpark.demo`
+  - Drivers: `driver1@urbanpark.demo`, `driver2@urbanpark.demo`
+- **Quick demo flow**:
+  1. Sign in as `driver1@urbanpark.demo`, search nearby spots (e.g. Greater Noida), open a listing, and create a `PENDING` booking.
+  2. Sign in as `owner1@urbanpark.demo`, open **Owner Bookings** to confirm or cancel the booking, and check **My Listings** / **Earnings**.
+  3. Back as `driver1@urbanpark.demo` in **My Bookings**, click **Simulate payment** on a `CONFIRMED` booking (no real money is charged).
 
 ## Tech Stack
 
 - **Backend**: Java 21, Spring Boot 3.4, Maven, Spring Web, Spring Data JPA, Spring Security, Bean Validation, Lombok, jjwt, springdoc-openapi
 - **Database**: MySQL 8 (local via Docker Compose; `ddl-auto=validate`, schema managed via `db/schema.sql`)
-- **Frontend (planned)**: React, Vite, JavaScript, Tailwind CSS, Axios, React Router, Leaflet + OpenStreetMap
+- **Frontend**: React 19, Vite, JavaScript, Tailwind CSS, Axios, React Router, Leaflet + OpenStreetMap
 
 ## Architecture
 
@@ -49,14 +60,26 @@ HTTP Request (JWT)
    cd frontend && npm install && npm run dev
    ```
 
-3. Open Swagger UI:
+4. Open Swagger UI:
    - http://localhost:8080/swagger-ui.html
 
-4. Demo accounts (password for all: `Demo@1234`):
+5. Demo accounts (password for all: `Demo@1234`):
    - `owner1@urbanpark.demo` (`OWNER`)
    - `owner2@urbanpark.demo` (`OWNER`)
    - `driver1@urbanpark.demo` (`DRIVER`)
    - `driver2@urbanpark.demo` (`DRIVER`)
+
+## Running Tests & Checks
+
+- **Backend integration tests** (requires local MySQL running via `docker compose up -d`):
+  ```bash
+  cd backend && ./mvnw test
+  ```
+  Covers concurrent booking locking (`BookingConcurrencyTest`), role/ownership security (`SecurityIntegrationTest`), and `PENDING` auto-expiry (`BookingExpiryTest`).
+- **Frontend lint & build**:
+  ```bash
+  cd frontend && npm run lint && npm run build
+  ```
 
 ## API Summary
 
@@ -93,7 +116,7 @@ The overlap rule is:
 ```text
 existing.start < new.end AND existing.end > new.start
 ```
-Touching windows (e.g., `12:00–14:00` and `14:00–16:00`) do not overlap and are permitted. In concurrency testing with 20 simultaneous requests targeting the same listing and time slot, exactly 1 succeeded (`201`) and 19 were rejected (`409`).
+Touching windows (e.g., `12:00–14:00` and `14:00–16:00`) do not overlap and are permitted. Verified by `BookingConcurrencyTest` (`backend/src/test/java/com/urbanpark/BookingConcurrencyTest.java`), where 10 concurrent threads target the same listing and slot and exactly 1 succeeds while 9 fail with `ConflictException`.
 
 ## Booking Lifecycle
 
@@ -109,7 +132,6 @@ Touching windows (e.g., `12:00–14:00` and `14:00–16:00`) do not overlap and 
 
 ## Known Limitations
 
-- `PENDING` bookings never expire automatically.
 - A single availability rule must cover the entire requested booking window.
 - Overnight windows (spanning midnight) are not supported.
 - Payment is simulated (`PATCH /api/bookings/{id}/pay`), with no real payment gateway.
@@ -118,6 +140,5 @@ Touching windows (e.g., `12:00–14:00` and `14:00–16:00`) do not overlap and 
 
 ## Roadmap
 
-- React + Vite frontend with Leaflet / OpenStreetMap integration
-- Automatic expiry for unconfirmed `PENDING` bookings
 - Driver and owner ratings
+- Real payment gateway integration
