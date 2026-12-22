@@ -16,6 +16,9 @@ import com.urbanpark.repository.BookingRepository;
 import com.urbanpark.repository.ListingRepository;
 import com.urbanpark.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +31,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BookingService {
@@ -40,6 +44,9 @@ public class BookingService {
     private final ListingRepository listingRepository;
     private final AvailabilityRuleRepository availabilityRuleRepository;
     private final UserRepository userRepository;
+
+    @Value("${app.booking.pending-expiry-minutes:15}")
+    private long pendingExpiryMinutes = 15;
 
     @Transactional
     public BookingResponse createBooking(String driverEmail, BookingRequest request) {
@@ -89,6 +96,21 @@ public class BookingService {
 
         Booking saved = bookingRepository.save(booking);
         return toResponse(saved);
+    }
+
+    /**
+     * Auto-cancels stale PENDING bookings whose createdAt is older than pendingExpiryMinutes.
+     * Uses a conditional bulk UPDATE (WHERE status = 'PENDING') so it never races with confirm()/cancel().
+     */
+    @Scheduled(fixedDelay = 60000)
+    @Transactional
+    public int expireStalePendingBookings() {
+        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(pendingExpiryMinutes);
+        int expired = bookingRepository.expirePendingBookings(cutoff);
+        if (expired > 0) {
+            log.info("Auto-expired {} stale PENDING booking(s) older than {} minutes", expired, pendingExpiryMinutes);
+        }
+        return expired;
     }
 
     @Transactional(readOnly = true)

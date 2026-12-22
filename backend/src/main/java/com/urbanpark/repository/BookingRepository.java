@@ -5,6 +5,7 @@ import com.urbanpark.entity.enums.BookingStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -46,4 +47,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @Query("SELECT COALESCE(SUM(b.totalAmount), 0) FROM Booking b WHERE b.listing.owner.id = :ownerId AND b.status = com.urbanpark.entity.enums.BookingStatus.COMPLETED AND b.paymentStatus = com.urbanpark.entity.enums.PaymentStatus.PAID")
     BigDecimal sumPaidCompletedForOwner(@Param("ownerId") Long ownerId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Booking b SET b.status = com.urbanpark.entity.enums.BookingStatus.CANCELLED WHERE b.status = com.urbanpark.entity.enums.BookingStatus.PENDING AND b.createdAt < :cutoff")
+    int expirePendingBookings(@Param("cutoff") LocalDateTime cutoff);
 }
