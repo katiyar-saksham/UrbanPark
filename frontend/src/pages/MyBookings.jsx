@@ -76,7 +76,11 @@ export default function MyBookings() {
           : `/api/bookings/${dialog.booking.id}/cancel`
       const res = await apiClient.patch(endpoint)
       setBookings((prev) => prev.map((b) => (b.id === res.data.id ? res.data : b)))
-      setSuccessBanner(dialog.type === 'pay' ? 'Payment recorded.' : 'Booking cancelled.')
+      setSuccessBanner(
+        dialog.type === 'pay'
+          ? 'Demo payment recorded (simulated; no real charge).'
+          : 'Booking cancelled.'
+      )
       setDialog(null)
     } catch (err) {
       setActionError(getErrorMessage(err))
@@ -225,7 +229,7 @@ export default function MyBookings() {
                           onClick={() => setDialog({ type: 'pay', booking })}
                           className="rounded-full bg-[#E04826] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#C63A1B]"
                         >
-                          Pay now
+                          Simulate payment
                         </button>
                       )}
                       <button
@@ -254,7 +258,7 @@ export default function MyBookings() {
               ? 'Are you sure you want to cancel this booking? The demo payment will be refunded.'
               : 'Are you sure you want to cancel this booking?'
         }
-        confirmLabel={dialog?.type === 'pay' ? 'Pay now' : 'Cancel booking'}
+        confirmLabel={dialog?.type === 'pay' ? 'Confirm demo payment' : 'Cancel booking'}
         danger={dialog?.type === 'cancel'}
         loading={acting}
         onConfirm={handleConfirmAction}

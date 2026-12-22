@@ -3,6 +3,7 @@ package com.urbanpark.controller;
 import com.urbanpark.dto.BookingRequest;
 import com.urbanpark.dto.BookingResponse;
 import com.urbanpark.service.BookingService;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -60,6 +61,10 @@ public class BookingController {
         return ResponseEntity.ok(bookingService.complete(id, authentication.getName()));
     }
 
+    @Operation(
+            summary = "Simulate booking payment (demo)",
+            description = "Simulated payment endpoint for demo purposes only. Marks a CONFIRMED booking as PAID without charging real money."
+    )
     @PatchMapping("/{id}/pay")
     public ResponseEntity<BookingResponse> pay(
             @PathVariable Long id,

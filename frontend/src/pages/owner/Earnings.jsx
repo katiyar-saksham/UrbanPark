@@ -44,7 +44,8 @@ export default function Earnings() {
         <div>
           <h1 className="font-display text-4xl text-[#0C0C0E]">Earnings</h1>
           <p className="mt-1 text-sm text-[#52525B]">
-            Revenue summary across your parking spots (calculated from completed &amp; paid bookings).
+            Revenue summary across your parking spots (calculated from completed &amp; demo-paid
+            bookings; payments are simulated).
           </p>
         </div>
         <button
