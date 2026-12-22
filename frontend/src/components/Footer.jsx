@@ -6,7 +6,7 @@ export default function Footer() {
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div>
           <Link to="/" className="font-display text-2xl text-white">
-            Urban Park
+            UrbanPark
           </Link>
           <p className="mt-1 text-xs text-[#A1A1AA]">
             Peer-to-peer city parking across Delhi NCR.

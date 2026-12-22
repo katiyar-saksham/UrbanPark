@@ -144,6 +144,10 @@ public class ListingService {
         listing.setVehicleType(request.vehicleType());
         listing.setPricePerHour(request.pricePerHour());
         listing.setPhotoUrl(request.photoUrl() != null ? request.photoUrl().trim() : null);
+        listing.setParkingDetails(
+                request.parkingDetails() != null && !request.parkingDetails().trim().isEmpty()
+                        ? request.parkingDetails().trim()
+                        : null);
     }
 
     private ListingResponse toListingResponse(Listing listing) {
@@ -160,6 +164,7 @@ public class ListingService {
                 listing.getVehicleType(),
                 listing.getPricePerHour(),
                 listing.getPhotoUrl(),
+                listing.getParkingDetails(),
                 listing.getActive()
         );
     }

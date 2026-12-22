@@ -17,6 +17,7 @@ public record SearchResultResponse(
         VehicleType vehicleType,
         BigDecimal pricePerHour,
         String photoUrl,
+        String parkingDetails,
         Double distanceKm,
         Double durationHours,
         BigDecimal estimatedTotal

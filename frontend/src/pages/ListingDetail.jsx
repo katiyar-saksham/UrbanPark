@@ -13,6 +13,7 @@ import {
   tomorrowString,
   vehicleLabel,
 } from '../utils/format'
+import { buildDirectionsUrl } from '../utils/maps'
 
 const DAYS_OF_WEEK = [
   { key: 'MONDAY', label: 'Monday' },
@@ -173,6 +174,7 @@ export default function ListingDetail() {
 
   const isOwnListing = user?.role === 'OWNER' && user.id === listing.ownerId
   const isOtherOwner = user?.role === 'OWNER' && user.id !== listing.ownerId
+  const directionsUrl = buildDirectionsUrl(listing.latitude, listing.longitude)
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
@@ -210,9 +212,16 @@ export default function ListingDetail() {
                     {listing.address}, {listing.city}
                   </p>
                 </div>
-                <span className="rounded-full border border-[#E4E4E7] bg-[#FAFAF8] px-3 py-1 text-xs font-semibold text-[#0C0C0E]">
-                  {vehicleLabel(listing.vehicleType)}
-                </span>
+                <div className="flex flex-col items-end gap-1.5">
+                  <span className="rounded-full border border-[#E4E4E7] bg-[#FAFAF8] px-3 py-1 text-xs font-semibold text-[#0C0C0E]">
+                    {vehicleLabel(listing.vehicleType)}
+                  </span>
+                  {listing.parkingDetails && (
+                    <p className="max-w-xs text-right text-xs text-[#52525B]">
+                      {listing.parkingDetails}
+                    </p>
+                  )}
+                </div>
               </div>
 
               <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-y border-[#E4E4E7] py-4">
@@ -220,14 +229,16 @@ export default function ListingDetail() {
                   {formatPrice(listing.pricePerHour)}
                   <span className="text-sm font-normal text-[#71717A]">/hr</span>
                 </p>
-                <a
-                  href={`https://www.google.com/maps/dir/?api=1&destination=${listing.latitude},${listing.longitude}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs font-semibold text-[#E04826] transition-colors hover:text-[#C63A1B]"
-                >
-                  Get directions &rarr;
-                </a>
+                {directionsUrl && (
+                  <a
+                    href={directionsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-full border border-[#D4D4D8] bg-white px-4 py-1.5 text-xs font-semibold text-[#0C0C0E] transition-colors hover:border-[#E04826] hover:text-[#E04826]"
+                  >
+                    Get directions &rarr;
+                  </a>
+                )}
               </div>
 
               {listing.description && (

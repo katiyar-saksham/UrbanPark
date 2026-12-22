@@ -40,6 +40,9 @@ public record ListingRequest(
         BigDecimal pricePerHour,
 
         @Size(max = 500, message = "Photo URL must be at most 500 characters")
-        String photoUrl
+        String photoUrl,
+
+        @Size(max = 200, message = "Parking details must be at most 200 characters")
+        String parkingDetails
 ) {
 }

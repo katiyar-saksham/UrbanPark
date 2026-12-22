@@ -17,6 +17,7 @@ public record ListingResponse(
         VehicleType vehicleType,
         BigDecimal pricePerHour,
         String photoUrl,
+        String parkingDetails,
         Boolean active
 ) {
 }

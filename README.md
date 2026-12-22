@@ -1,6 +1,6 @@
-# Urban Park
+# UrbanPark – Parking Space Rental Platform
 
-Urban Park is a peer-to-peer parking slot sharing platform for India where space owners monetize idle residential or commercial parking bays over defined time windows and drivers discover, book, and manage nearby spots by vehicle type and schedule.
+UrbanPark is a peer-to-peer parking slot sharing platform for India where space owners monetize idle residential or commercial parking bays over defined time windows and drivers discover, book, and manage nearby spots by vehicle type and schedule.
 
 ## Features
 

@@ -54,7 +54,7 @@ export default function Register() {
         <div className="flex flex-col justify-between bg-[#0C0C0E] p-8 text-white lg:col-span-5 lg:p-10">
           <div>
             <h1 className="font-display text-4xl leading-tight text-white sm:text-5xl">
-              Join Urban Park
+              Join UrbanPark
               <span className="block text-[#A1A1AA]">in under a minute.</span>
             </h1>
             <p className="mt-4 text-sm leading-relaxed text-[#A1A1AA]">
@@ -146,22 +146,20 @@ export default function Register() {
                 <button
                   type="button"
                   onClick={() => setRole('DRIVER')}
-                  className={`rounded-xl border px-3.5 py-3 text-sm font-medium transition-colors ${
-                    role === 'DRIVER'
-                      ? 'border-[#0C0C0E] bg-[#0C0C0E] text-white'
-                      : 'border-[#D4D4D8] bg-[#FAFAF8] text-[#0C0C0E] hover:border-[#0C0C0E]'
-                  }`}
+                  className={`rounded-xl border px-3.5 py-3 text-sm font-medium transition-colors ${role === 'DRIVER'
+                    ? 'border-[#0C0C0E] bg-[#0C0C0E] text-white'
+                    : 'border-[#D4D4D8] bg-[#FAFAF8] text-[#0C0C0E] hover:border-[#0C0C0E]'
+                    }`}
                 >
                   I want to park
                 </button>
                 <button
                   type="button"
                   onClick={() => setRole('OWNER')}
-                  className={`rounded-xl border px-3.5 py-3 text-sm font-medium transition-colors ${
-                    role === 'OWNER'
-                      ? 'border-[#0C0C0E] bg-[#0C0C0E] text-white'
-                      : 'border-[#D4D4D8] bg-[#FAFAF8] text-[#0C0C0E] hover:border-[#0C0C0E]'
-                  }`}
+                  className={`rounded-xl border px-3.5 py-3 text-sm font-medium transition-colors ${role === 'OWNER'
+                    ? 'border-[#0C0C0E] bg-[#0C0C0E] text-white'
+                    : 'border-[#D4D4D8] bg-[#FAFAF8] text-[#0C0C0E] hover:border-[#0C0C0E]'
+                    }`}
                 >
                   I want to list my spot
                 </button>

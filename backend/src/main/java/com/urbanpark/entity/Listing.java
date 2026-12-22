@@ -52,6 +52,9 @@ public class Listing {
     @Column(name = "photo_url", length = 500)
     private String photoUrl;
 
+    @Column(name = "parking_details", length = 200)
+    private String parkingDetails;
+
     @Column(nullable = false)
     private Boolean active = true;
 

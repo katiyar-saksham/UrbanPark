@@ -48,6 +48,9 @@ export default function ResultCard({ listing, selected, onSelect, searchWindow, 
         <p className="mt-1 text-sm text-[#52525B]">
           {listing.address}, {listing.city}
         </p>
+        {listing.parkingDetails && (
+          <p className="mt-1 truncate text-xs text-[#71717A]">{listing.parkingDetails}</p>
+        )}
 
         <div className="tabular-nums mt-3 flex items-center justify-between text-sm">
           <span className="font-semibold text-[#0C0C0E]">

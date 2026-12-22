@@ -100,6 +100,7 @@ public class SearchService {
                     listing.getVehicleType(),
                     listing.getPricePerHour(),
                     listing.getPhotoUrl(),
+                    listing.getParkingDetails(),
                     distanceKm,
                     durationHours,
                     estimatedTotal

@@ -14,8 +14,8 @@
     <groupId>com.urbanpark</groupId>
     <artifactId>backend</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>backend</name>
-    <description>Urban Park peer-to-peer parking slot sharing backend</description>
+    <name>UrbanPark</name>
+    <description>UrbanPark peer-to-peer parking slot sharing backend</description>
 
     <properties>
         <java.version>21</java.version>

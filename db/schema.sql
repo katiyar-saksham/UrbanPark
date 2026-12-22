@@ -20,6 +20,7 @@ CREATE TABLE listings (
     vehicle_type VARCHAR(20) NOT NULL,
     price_per_hour DECIMAL(8,2) NOT NULL,
     photo_url VARCHAR(500),
+    parking_details VARCHAR(200),
     active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_listings_owner FOREIGN KEY (owner_id) REFERENCES users(id),

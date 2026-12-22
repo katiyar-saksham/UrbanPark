@@ -42,7 +42,7 @@ export default function Navbar() {
             />
             <circle cx="17.5" cy="6.5" r="1.5" fill="#E04826" />
           </svg>
-          <span className="font-display text-2xl leading-none text-[#0C0C0E]">Urban Park</span>
+          <span className="font-display text-2xl leading-none text-[#0C0C0E]">UrbanPark</span>
         </Link>
 
         <button
