@@ -1,5 +1,6 @@
 package com.urbanpark.service;
 
+import com.urbanpark.config.AppTime;
 import com.urbanpark.dto.BookingRequest;
 import com.urbanpark.dto.BookingResponse;
 import com.urbanpark.entity.Booking;
@@ -28,7 +29,6 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.ZoneId;
 import java.util.List;
 
 @Slf4j
@@ -36,7 +36,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class BookingService {
 
-    private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
     private static final List<BookingStatus> ACTIVE_BOOKING_STATUSES =
             List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED);
 
@@ -105,7 +104,7 @@ public class BookingService {
     @Scheduled(fixedDelay = 60000)
     @Transactional
     public int expireStalePendingBookings() {
-        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(pendingExpiryMinutes);
+        LocalDateTime cutoff = AppTime.nowDateTime().minusMinutes(pendingExpiryMinutes);
         int expired = bookingRepository.expirePendingBookings(cutoff);
         if (expired > 0) {
             log.info("Auto-expired {} stale PENDING booking(s) older than {} minutes", expired, pendingExpiryMinutes);
@@ -154,7 +153,7 @@ public class BookingService {
         if (booking.getStatus() != BookingStatus.PENDING) {
             throw new ConflictException("Only PENDING bookings can be confirmed");
         }
-        if (!LocalDateTime.now(IST).isBefore(booking.getStartTime())) {
+        if (!AppTime.nowDateTime().isBefore(booking.getStartTime())) {
             throw new ConflictException("Cannot confirm a booking after its start time");
         }
 
@@ -180,7 +179,7 @@ public class BookingService {
         if (booking.getStatus() != BookingStatus.PENDING && booking.getStatus() != BookingStatus.CONFIRMED) {
             throw new ConflictException("Only PENDING or CONFIRMED bookings can be cancelled");
         }
-        if (!LocalDateTime.now(IST).isBefore(booking.getStartTime())) {
+        if (!AppTime.nowDateTime().isBefore(booking.getStartTime())) {
             throw new ConflictException("Cannot cancel a booking after its start time");
         }
 
@@ -208,7 +207,10 @@ public class BookingService {
         if (booking.getStatus() != BookingStatus.CONFIRMED) {
             throw new ConflictException("Only CONFIRMED bookings can be completed");
         }
-        if (LocalDateTime.now(IST).isBefore(booking.getStartTime())) {
+        if (booking.getPaymentStatus() != PaymentStatus.PAID) {
+            throw new ConflictException("Only PAID bookings can be completed");
+        }
+        if (AppTime.nowDateTime().isBefore(booking.getStartTime())) {
             throw new ConflictException("Cannot complete a booking before its start time");
         }
 
@@ -248,11 +250,11 @@ public class BookingService {
         if (Duration.between(startTime, endTime).toMinutes() < 30) {
             throw new BadRequestException("Parking duration must be at least 30 minutes");
         }
-        LocalDate todayIst = LocalDate.now(IST);
+        LocalDate todayIst = AppTime.nowDate();
         if (date.isBefore(todayIst)) {
             throw new BadRequestException("date must not be in the past");
         }
-        if (date.isEqual(todayIst) && startTime.isBefore(LocalTime.now(IST))) {
+        if (date.isEqual(todayIst) && startTime.isBefore(AppTime.nowTime())) {
             throw new BadRequestException("startTime must not be in the past");
         }
     }

@@ -1,5 +1,6 @@
 package com.urbanpark.entity;
 
+import com.urbanpark.config.AppTime;
 import com.urbanpark.entity.enums.BookingStatus;
 import com.urbanpark.entity.enums.PaymentStatus;
 import jakarta.persistence.*;
@@ -52,7 +53,7 @@ public class Booking {
     @PrePersist
     protected void onCreate() {
         if (this.createdAt == null) {
-            this.createdAt = LocalDateTime.now();
+            this.createdAt = AppTime.nowDateTime();
         }
         if (this.status == null) {
             this.status = BookingStatus.PENDING;

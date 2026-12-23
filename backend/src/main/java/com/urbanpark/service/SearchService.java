@@ -1,5 +1,6 @@
 package com.urbanpark.service;
 
+import com.urbanpark.config.AppTime;
 import com.urbanpark.dto.SearchResultResponse;
 import com.urbanpark.entity.Listing;
 import com.urbanpark.entity.enums.VehicleType;
@@ -16,7 +17,6 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -26,8 +26,6 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class SearchService {
-
-    private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
 
     private final ListingRepository listingRepository;
 
@@ -134,11 +132,11 @@ public class SearchService {
             throw new BadRequestException("Parking duration must be at least 30 minutes");
         }
 
-        LocalDate todayIst = LocalDate.now(IST);
+        LocalDate todayIst = AppTime.nowDate();
         if (date.isBefore(todayIst)) {
             throw new BadRequestException("date must not be in the past");
         }
-        if (date.isEqual(todayIst) && startTime.isBefore(LocalTime.now(IST))) {
+        if (date.isEqual(todayIst) && startTime.isBefore(AppTime.nowTime())) {
             throw new BadRequestException("startTime must not be in the past");
         }
     }
