@@ -398,7 +398,11 @@ export default function OwnerBookings() {
                                 onClick={() => setDialog({ type: 'cancel', booking })}
                                 className="rounded-full border border-red-200 bg-white px-5 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50"
                               >
-                                {afterEnd ? 'Mark no-show and refund' : 'Cancel'}
+                                {afterEnd
+                                  ? isPaid
+                                    ? 'Mark no-show and refund'
+                                    : 'Mark no-show'
+                                  : 'Cancel'}
                               </button>
                             )}
                           </>

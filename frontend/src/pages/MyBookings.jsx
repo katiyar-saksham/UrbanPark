@@ -6,7 +6,7 @@ import ErrorMessage from '../components/ErrorMessage'
 import Spinner from '../components/Spinner'
 import StatusBadge from '../components/StatusBadge'
 import { getErrorMessage } from '../utils/errors'
-import { formatDateLong, formatPrice, parseDateTime } from '../utils/format'
+import { formatDateLong, formatPrice, parseDateTime, parseIstDateTimeMs } from '../utils/format'
 
 const FILTERS = [
   { key: 'ACTIVE', label: 'Active' },
@@ -30,8 +30,17 @@ export default function MyBookings() {
   const [actionError, setActionError] = useState('')
   const [dialog, setDialog] = useState(null)
   const [acting, setActing] = useState(false)
+  const [nowMs, setNowMs] = useState(() => Date.now())
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNowMs(Date.now())
+    }, 30000)
+    return () => clearInterval(timer)
+  }, [])
 
   const loadBookings = useCallback(() => {
+    setNowMs(Date.now())
     setLoading(true)
     setError('')
     apiClient
@@ -186,6 +195,12 @@ export default function MyBookings() {
               const start = parseDateTime(booking.startTime)
               const end = parseDateTime(booking.endTime)
               const isJustBooked = justBookedId === booking.id
+              const startMs = parseIstDateTimeMs(booking.startTime)
+              const canPay = booking.status === 'CONFIRMED' && booking.paymentStatus === 'UNPAID'
+              const canCancel =
+                (booking.status === 'PENDING' || booking.status === 'CONFIRMED') &&
+                startMs !== null &&
+                nowMs < startMs
 
               return (
                 <article
@@ -241,9 +256,9 @@ export default function MyBookings() {
                       </div>
                     )}
 
-                  {(booking.status === 'PENDING' || booking.status === 'CONFIRMED') && (
+                  {(canPay || canCancel) && (
                     <div className="mt-4 flex flex-wrap items-center justify-end gap-2.5">
-                      {booking.status === 'CONFIRMED' && booking.paymentStatus === 'UNPAID' && (
+                      {canPay && (
                         <button
                           type="button"
                           onClick={() => setDialog({ type: 'pay', booking })}
@@ -252,13 +267,15 @@ export default function MyBookings() {
                           Simulate payment
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => setDialog({ type: 'cancel', booking })}
-                        className="rounded-full border border-red-200 bg-white px-5 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50"
-                      >
-                        Cancel
-                      </button>
+                      {canCancel && (
+                        <button
+                          type="button"
+                          onClick={() => setDialog({ type: 'cancel', booking })}
+                          className="rounded-full border border-red-200 bg-white px-5 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50"
+                        >
+                          Cancel
+                        </button>
+                      )}
                     </div>
                   )}
                 </article>
