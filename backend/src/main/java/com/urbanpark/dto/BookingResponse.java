@@ -18,6 +18,7 @@ public record BookingResponse(
         BigDecimal totalAmount,
         BookingStatus status,
         PaymentStatus paymentStatus,
+        String checkinCode,
         LocalDateTime createdAt
 ) {
 }

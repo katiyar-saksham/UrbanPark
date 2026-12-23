@@ -41,7 +41,7 @@ public class OwnerService {
                 : bookingRepository.findByOwnerAndStatusWithDetails(owner.getId(), status);
 
         return bookings.stream()
-                .map(bookingService::toResponse)
+                .map(bookingService::toOwnerResponse)
                 .toList();
     }
 

@@ -25,17 +25,20 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Locale;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class BookingService {
 
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final List<BookingStatus> ACTIVE_BOOKING_STATUSES =
             List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN);
 
@@ -94,7 +97,7 @@ public class BookingService {
         booking.setPaymentStatus(PaymentStatus.UNPAID);
 
         Booking saved = bookingRepository.save(booking);
-        return toResponse(saved);
+        return toDriverResponse(saved);
     }
 
     /**
@@ -117,7 +120,7 @@ public class BookingService {
         User driver = userRepository.findByEmail(driverEmail)
                 .orElseThrow(() -> new NotFoundException("Driver not found"));
         return bookingRepository.findByDriverWithDetails(driver.getId()).stream()
-                .map(this::toResponse)
+                .map(this::toDriverResponse)
                 .toList();
     }
 
@@ -135,7 +138,7 @@ public class BookingService {
             throw new ForbiddenException("You do not have access to this booking");
         }
 
-        return toResponse(booking);
+        return isDriver ? toDriverResponse(booking) : toOwnerResponse(booking);
     }
 
     @Transactional
@@ -159,7 +162,7 @@ public class BookingService {
 
         booking.setStatus(BookingStatus.CONFIRMED);
         Booking saved = bookingRepository.save(booking);
-        return toResponse(saved);
+        return toOwnerResponse(saved);
     }
 
     @Transactional
@@ -187,9 +190,10 @@ public class BookingService {
         if (booking.getPaymentStatus() == PaymentStatus.PAID) {
             booking.setPaymentStatus(PaymentStatus.REFUNDED);
         }
+        booking.setCheckinCode(null);
 
         Booking saved = bookingRepository.save(booking);
-        return toResponse(saved);
+        return isDriver ? toDriverResponse(saved) : toOwnerResponse(saved);
     }
 
     @Transactional
@@ -216,7 +220,7 @@ public class BookingService {
 
         booking.setStatus(BookingStatus.COMPLETED);
         Booking saved = bookingRepository.save(booking);
-        return toResponse(saved);
+        return toOwnerResponse(saved);
     }
 
     @Transactional
@@ -239,8 +243,9 @@ public class BookingService {
         }
 
         booking.setPaymentStatus(PaymentStatus.PAID);
+        booking.setCheckinCode(String.format(Locale.ROOT, "%06d", SECURE_RANDOM.nextInt(1_000_000)));
         Booking saved = bookingRepository.save(booking);
-        return toResponse(saved);
+        return toDriverResponse(saved);
     }
 
     private void validateWindow(LocalDate date, LocalTime startTime, LocalTime endTime) {
@@ -259,7 +264,19 @@ public class BookingService {
         }
     }
 
-    public BookingResponse toResponse(Booking booking) {
+    public BookingResponse toDriverResponse(Booking booking) {
+        String visibleCode = (booking.getStatus() == BookingStatus.CONFIRMED
+                && booking.getPaymentStatus() == PaymentStatus.PAID)
+                ? booking.getCheckinCode()
+                : null;
+        return toResponse(booking, visibleCode);
+    }
+
+    public BookingResponse toOwnerResponse(Booking booking) {
+        return toResponse(booking, null);
+    }
+
+    private BookingResponse toResponse(Booking booking, String checkinCode) {
         return new BookingResponse(
                 booking.getId(),
                 booking.getListing().getId(),
@@ -272,6 +289,7 @@ public class BookingService {
                 booking.getTotalAmount(),
                 booking.getStatus(),
                 booking.getPaymentStatus(),
+                checkinCode,
                 booking.getCreatedAt()
         );
     }
