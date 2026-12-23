@@ -28,6 +28,7 @@ import java.util.UUID;
 
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -223,5 +224,43 @@ class InactiveListingAvailabilityTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(bookingJson))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void ownerCanAddAndDeleteAvailabilityOnInactiveListing() throws Exception {
+        String newDay = futureDate.plusDays(1).getDayOfWeek().name();
+        String ruleJson = """
+                {
+                  "dayOfWeek": "%s",
+                  "startTime": "10:00",
+                  "endTime": "14:00"
+                }
+                """.formatted(newDay);
+
+        String responseBody = mockMvc.perform(post("/api/listings/" + inactiveListing.getId() + "/availability")
+                        .header("Authorization", ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(ruleJson))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.dayOfWeek").value(newDay))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        Number createdId = com.jayway.jsonpath.JsonPath.read(responseBody, "$.id");
+
+        mockMvc.perform(get("/api/listings/" + inactiveListing.getId() + "/availability")
+                        .header("Authorization", ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        mockMvc.perform(delete("/api/listings/" + inactiveListing.getId() + "/availability/" + createdId.longValue())
+                        .header("Authorization", ownerToken))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/listings/" + inactiveListing.getId() + "/availability")
+                        .header("Authorization", ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
     }
 }

@@ -11,6 +11,7 @@ import {
   formatTimeShort,
   todayString,
   tomorrowString,
+  validateIstWindow,
   vehicleLabel,
 } from '../utils/format'
 import { buildDirectionsUrl } from '../utils/maps'
@@ -24,11 +25,6 @@ const DAYS_OF_WEEK = [
   { key: 'SATURDAY', label: 'Saturday' },
   { key: 'SUNDAY', label: 'Sunday' },
 ]
-
-function toMinutes(timeStr) {
-  const [h, m] = timeStr.split(':').map(Number)
-  return h * 60 + m
-}
 
 export default function ListingDetail() {
   const { id } = useParams()
@@ -122,24 +118,7 @@ export default function ListingDetail() {
     return acc
   }, {})
 
-  const validateBookingWindow = () => {
-    const today = todayString()
-    if (!date || date < today) {
-      return 'Date cannot be in the past.'
-    }
-    if (!startTime || !endTime) {
-      return 'Please select both start and end times.'
-    }
-    const startMins = toMinutes(startTime)
-    const endMins = toMinutes(endTime)
-    if (endMins <= startMins) {
-      return 'End time must be after start time.'
-    }
-    if (endMins - startMins < 30) {
-      return 'Parking duration must be at least 30 minutes.'
-    }
-    return ''
-  }
+  const validateBookingWindow = () => validateIstWindow(date, startTime, endTime)
 
   const handleBook = async (e) => {
     e.preventDefault()

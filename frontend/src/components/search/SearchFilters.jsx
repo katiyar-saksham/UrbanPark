@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { todayString } from '../../utils/format'
+import { todayString, validateIstWindow } from '../../utils/format'
 
 const AREA_PRESETS = [
   { label: 'Greater Noida - Alpha 1', lat: 28.4744, lng: 77.504 },
@@ -10,11 +10,6 @@ const AREA_PRESETS = [
 ]
 
 const RADIUS_OPTIONS = [1, 2, 3, 5, 10, 20, 50]
-
-function toMinutes(timeStr) {
-  const [h, m] = timeStr.split(':').map(Number)
-  return h * 60 + m
-}
 
 export default function SearchFilters({ params, onApply }) {
   const [date, setDate] = useState(params.date)
@@ -34,24 +29,8 @@ export default function SearchFilters({ params, onApply }) {
     setVehicleType(params.vehicleType)
   }, [params.date, params.startTime, params.endTime, params.radiusKm, params.vehicleType])
 
-  const validateWindow = (nextDate, nextStart, nextEnd) => {
-    const today = todayString()
-    if (!nextDate || nextDate < today) {
-      return 'Date cannot be in the past.'
-    }
-    if (!nextStart || !nextEnd) {
-      return 'Please select both start and end times.'
-    }
-    const startMins = toMinutes(nextStart)
-    const endMins = toMinutes(nextEnd)
-    if (endMins <= startMins) {
-      return 'End time must be after start time.'
-    }
-    if (endMins - startMins < 30) {
-      return 'Parking duration must be at least 30 minutes.'
-    }
-    return ''
-  }
+  const validateWindow = (nextDate, nextStart, nextEnd) =>
+    validateIstWindow(nextDate, nextStart, nextEnd)
 
   const handleSubmit = (e) => {
     e.preventDefault()

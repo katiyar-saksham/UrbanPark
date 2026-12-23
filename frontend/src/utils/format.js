@@ -1,3 +1,9 @@
+const IST_OFFSET_MS = 330 * 60 * 1000
+
+function istShiftedDate(nowMs = Date.now()) {
+  return new Date(nowMs + IST_OFFSET_MS)
+}
+
 export function toLocalDateString(date) {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -5,14 +11,54 @@ export function toLocalDateString(date) {
   return `${year}-${month}-${day}`
 }
 
-export function todayString() {
-  return toLocalDateString(new Date())
+export function toIstDateString(nowMs = Date.now()) {
+  const d = istShiftedDate(nowMs)
+  const year = d.getUTCFullYear()
+  const month = String(d.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(d.getUTCDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
 }
 
-export function tomorrowString() {
-  const d = new Date()
-  d.setDate(d.getDate() + 1)
-  return toLocalDateString(d)
+export function todayString(nowMs = Date.now()) {
+  return toIstDateString(nowMs)
+}
+
+export function tomorrowString(nowMs = Date.now()) {
+  return toIstDateString(nowMs + 24 * 60 * 60 * 1000)
+}
+
+export function currentIstTimeString(nowMs = Date.now()) {
+  const d = istShiftedDate(nowMs)
+  const hours = String(d.getUTCHours()).padStart(2, '0')
+  const minutes = String(d.getUTCMinutes()).padStart(2, '0')
+  return `${hours}:${minutes}`
+}
+
+function toMinutes(timeStr) {
+  const [h, m] = timeStr.split(':').map(Number)
+  return h * 60 + m
+}
+
+export function validateIstWindow(date, startTime, endTime, nowMs = Date.now()) {
+  const todayIst = todayString(nowMs)
+  if (!date || date < todayIst) {
+    return 'Date cannot be in the past.'
+  }
+  if (!startTime || !endTime) {
+    return 'Please select both start and end times.'
+  }
+  if (date === todayIst && startTime < currentIstTimeString(nowMs)) {
+    return 'Start time cannot be in the past.'
+  }
+  const startMins = toMinutes(startTime)
+  const endMins = toMinutes(endTime)
+  if (endMins <= startMins) {
+    return 'End time must be after start time.'
+  }
+  if (endMins - startMins < 30) {
+    return 'Parking duration must be at least 30 minutes.'
+  }
+  return ''
 }
 
 export function formatPrice(n) {
@@ -51,8 +97,6 @@ export function parseDateTime(str) {
   return { date, time: timePart.slice(0, 5) }
 }
 
-const IST_OFFSET_MS = 330 * 60 * 1000
-
 export function parseIstDateTimeMs(str) {
   if (!str) return null
   const raw = String(str).trim()
@@ -80,8 +124,9 @@ export function parseIstDateTimeMs(str) {
 export function formatDateLong(dateStr) {
   if (!dateStr) return ''
   const [year, month, day] = dateStr.split('-').map(Number)
-  const d = new Date(year, month - 1, day)
+  const d = new Date(Date.UTC(year, month - 1, day) - IST_OFFSET_MS)
   return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
     weekday: 'short',
     day: 'numeric',
     month: 'short',
