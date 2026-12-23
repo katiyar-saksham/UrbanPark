@@ -8,17 +8,23 @@ const BOOKING_STYLES = {
 const PAYMENT_STYLES = {
   UNPAID: 'border border-amber-300/80 bg-amber-50 text-amber-800',
   PAID: 'border border-green-300/80 bg-green-50 text-green-800',
+  REFUNDED: 'border border-sky-300/80 bg-sky-50 text-sky-800',
+}
+
+const PAYMENT_LABELS = {
+  REFUNDED: 'Refunded (simulated)',
 }
 
 export default function StatusBadge({ type, value }) {
   const palette = type === 'payment' ? PAYMENT_STYLES : BOOKING_STYLES
   const classes = palette[value] || 'border border-zinc-200 bg-zinc-100 text-zinc-700'
+  const label = type === 'payment' ? (PAYMENT_LABELS[value] || value) : value
 
   return (
     <span
       className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-wide ${classes}`}
     >
-      {value}
+      {label}
     </span>
   )
 }

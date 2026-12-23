@@ -185,7 +185,7 @@ public class BookingService {
 
         booking.setStatus(BookingStatus.CANCELLED);
         if (booking.getPaymentStatus() == PaymentStatus.PAID) {
-            booking.setPaymentStatus(PaymentStatus.UNPAID);
+            booking.setPaymentStatus(PaymentStatus.REFUNDED);
         }
 
         Booking saved = bookingRepository.save(booking);
