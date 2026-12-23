@@ -2,6 +2,7 @@ package com.urbanpark.controller;
 
 import com.urbanpark.dto.BookingRequest;
 import com.urbanpark.dto.BookingResponse;
+import com.urbanpark.dto.CheckinRequest;
 import com.urbanpark.service.BookingService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
@@ -59,6 +60,14 @@ public class BookingController {
             @PathVariable Long id,
             Authentication authentication) {
         return ResponseEntity.ok(bookingService.complete(id, authentication.getName()));
+    }
+
+    @PatchMapping("/{id}/check-in")
+    public ResponseEntity<BookingResponse> checkIn(
+            @PathVariable Long id,
+            Authentication authentication,
+            @Valid @RequestBody CheckinRequest request) {
+        return ResponseEntity.ok(bookingService.checkIn(id, authentication.getName(), request.code()));
     }
 
     @Operation(

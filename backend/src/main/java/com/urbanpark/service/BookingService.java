@@ -25,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -182,7 +184,12 @@ public class BookingService {
         if (booking.getStatus() != BookingStatus.PENDING && booking.getStatus() != BookingStatus.CONFIRMED) {
             throw new ConflictException("Only PENDING or CONFIRMED bookings can be cancelled");
         }
-        if (!AppTime.nowDateTime().isBefore(booking.getStartTime())) {
+        LocalDateTime now = AppTime.nowDateTime();
+        boolean beforeStart = now.isBefore(booking.getStartTime());
+        boolean ownerNoShowAfterEnd = isOwner
+                && booking.getStatus() == BookingStatus.CONFIRMED
+                && now.isAfter(booking.getEndTime());
+        if (!beforeStart && !ownerNoShowAfterEnd) {
             throw new ConflictException("Cannot cancel a booking after its start time");
         }
 
@@ -194,6 +201,56 @@ public class BookingService {
 
         Booking saved = bookingRepository.save(booking);
         return isDriver ? toDriverResponse(saved) : toOwnerResponse(saved);
+    }
+
+    @Transactional(noRollbackFor = BadRequestException.class)
+    public BookingResponse checkIn(Long id, String userEmail, String code) {
+        // Lock the booking row first so concurrent check-in attempts serialize on checkinAttempts and status.
+        Booking booking = bookingRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new NotFoundException("Booking not found"));
+
+        User currentUser = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new NotFoundException("User not found"));
+
+        if (!booking.getListing().getOwner().getId().equals(currentUser.getId())) {
+            throw new ForbiddenException("Only the listing owner can check in this booking");
+        }
+        if (booking.getStatus() != BookingStatus.CONFIRMED) {
+            throw new ConflictException("Only CONFIRMED bookings can be checked in");
+        }
+        if (booking.getPaymentStatus() != PaymentStatus.PAID) {
+            throw new ConflictException("Only PAID bookings can be checked in");
+        }
+
+        LocalDateTime now = AppTime.nowDateTime();
+        LocalDateTime windowStart = booking.getStartTime().minusMinutes(15);
+        if (now.isBefore(windowStart) || now.isAfter(booking.getEndTime())) {
+            throw new ConflictException("Check-in is allowed from 15 minutes before start time until end time");
+        }
+
+        if (booking.getCheckinAttempts() >= 5) {
+            throw new ConflictException("Maximum check-in attempts exceeded");
+        }
+
+        String expected = booking.getCheckinCode();
+        boolean matches = expected != null
+                && MessageDigest.isEqual(
+                        expected.getBytes(StandardCharsets.UTF_8),
+                        code.getBytes(StandardCharsets.UTF_8));
+        if (!matches) {
+            int attempts = booking.getCheckinAttempts() + 1;
+            booking.setCheckinAttempts(attempts);
+            bookingRepository.save(booking);
+            int remaining = 5 - attempts;
+            String msg = remaining > 0
+                    ? "Invalid check-in code (" + remaining + (remaining == 1 ? " attempt" : " attempts") + " remaining)"
+                    : "Invalid check-in code. Maximum check-in attempts reached";
+            throw new BadRequestException(msg);
+        }
+
+        booking.setStatus(BookingStatus.CHECKED_IN);
+        Booking saved = bookingRepository.save(booking);
+        return toOwnerResponse(saved);
     }
 
     @Transactional

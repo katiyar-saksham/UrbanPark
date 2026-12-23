@@ -9,20 +9,28 @@ import java.time.ZoneId;
 public final class AppTime {
 
     public static final ZoneId IST = ZoneId.of("Asia/Kolkata");
-    public static final Clock CLOCK = Clock.system(IST);
+    private static volatile Clock clock = Clock.system(IST);
 
     private AppTime() {
     }
 
+    public static void setFixedClock(LocalDateTime istDateTime) {
+        clock = Clock.fixed(istDateTime.atZone(IST).toInstant(), IST);
+    }
+
+    public static void resetClock() {
+        clock = Clock.system(IST);
+    }
+
     public static LocalDateTime nowDateTime() {
-        return LocalDateTime.now(CLOCK);
+        return LocalDateTime.now(clock);
     }
 
     public static LocalDate nowDate() {
-        return LocalDate.now(CLOCK);
+        return LocalDate.now(clock);
     }
 
     public static LocalTime nowTime() {
-        return LocalTime.now(CLOCK);
+        return LocalTime.now(clock);
     }
 }
