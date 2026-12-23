@@ -6,7 +6,7 @@ import ErrorMessage from '../../components/ErrorMessage'
 import Spinner from '../../components/Spinner'
 import StatusBadge from '../../components/StatusBadge'
 import { getErrorMessage } from '../../utils/errors'
-import { formatDateLong, formatPrice, parseDateTime } from '../../utils/format'
+import { formatDateLong, formatPrice, parseDateTime, parseIstDateTimeMs } from '../../utils/format'
 
 const FILTERS = [
   { key: 'ALL', label: 'All' },
@@ -47,8 +47,17 @@ export default function OwnerBookings() {
   const [actionError, setActionError] = useState('')
   const [dialog, setDialog] = useState(null)
   const [acting, setActing] = useState(false)
+  const [nowMs, setNowMs] = useState(() => Date.now())
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNowMs(Date.now())
+    }, 30000)
+    return () => clearInterval(timer)
+  }, [])
 
   const loadBookings = useCallback(() => {
+    setNowMs(Date.now())
     setLoading(true)
     setError('')
     apiClient
@@ -214,6 +223,15 @@ export default function OwnerBookings() {
               const start = parseDateTime(booking.startTime)
               const end = parseDateTime(booking.endTime)
               const canTransition = booking.status === 'PENDING' || booking.status === 'CONFIRMED'
+              const isPaid = booking.paymentStatus === 'PAID'
+              const startMs = parseIstDateTimeMs(booking.startTime)
+              const hasStarted = startMs !== null && nowMs >= startMs
+              const canComplete = isPaid && hasStarted
+              const completeBlockedReason = !isPaid
+                ? 'Awaiting driver payment'
+                : !hasStarted
+                  ? `Can be completed from ${formatDateLong(start.date)}, ${start.time} IST`
+                  : ''
 
               return (
                 <article
@@ -254,6 +272,11 @@ export default function OwnerBookings() {
 
                   {canTransition && (
                     <div className="mt-4 flex flex-wrap items-center justify-end gap-2.5">
+                      {booking.status === 'CONFIRMED' && completeBlockedReason && (
+                        <p className="mr-auto text-xs font-medium text-[#52525B]">
+                          {completeBlockedReason}
+                        </p>
+                      )}
                       {booking.status === 'PENDING' && (
                         <button
                           type="button"
@@ -266,8 +289,13 @@ export default function OwnerBookings() {
                       {booking.status === 'CONFIRMED' && (
                         <button
                           type="button"
+                          disabled={!canComplete}
                           onClick={() => setDialog({ type: 'complete', booking })}
-                          className="rounded-full bg-[#E04826] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#C63A1B]"
+                          className={
+                            canComplete
+                              ? 'rounded-full bg-[#E04826] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#C63A1B]'
+                              : 'cursor-not-allowed rounded-full bg-[#E4E4E7] px-5 py-2 text-xs font-semibold text-[#71717A]'
+                          }
                         >
                           Complete
                         </button>

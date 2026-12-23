@@ -51,6 +51,32 @@ export function parseDateTime(str) {
   return { date, time: timePart.slice(0, 5) }
 }
 
+const IST_OFFSET_MS = 330 * 60 * 1000
+
+export function parseIstDateTimeMs(str) {
+  if (!str) return null
+  const raw = String(str).trim()
+  if (/([zZ]|[+-]\d{2}:?\d{2})$/.test(raw)) {
+    const parsed = Date.parse(raw)
+    return Number.isNaN(parsed) ? null : parsed
+  }
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?$/)
+  if (!match) return null
+  const [, year, month, day, hour, minute, second = '0', frac = '0'] = match
+  const msPart = Number(frac.slice(0, 3).padEnd(3, '0'))
+  return (
+    Date.UTC(
+      Number(year),
+      Number(month) - 1,
+      Number(day),
+      Number(hour),
+      Number(minute),
+      Number(second),
+      msPart,
+    ) - IST_OFFSET_MS
+  )
+}
+
 export function formatDateLong(dateStr) {
   if (!dateStr) return ''
   const [year, month, day] = dateStr.split('-').map(Number)

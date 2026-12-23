@@ -1,8 +1,34 @@
-target/
-node_modules/
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment & local secrets
 .env
-.idea/
-.vscode/
-*.log
-dist/
+.env.*
+!.env.example
 project-details.txt
+
+# Backend (Java / Maven)
+target/
+*.jar
+*.war
+*.class
+
+# Frontend (Node / Vite)
+node_modules/
+dist/
+dist-ssr/
+coverage/
+.vite/
+
+# Logs
+*.log
+logs/
+
+# IDEs & editors
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+*~

@@ -303,7 +303,6 @@ export default function MyListings() {
   }
 
   const handleToggleAvailability = (listing) => {
-    if (!listing.active) return
     if (expandedListingId === listing.id) {
       setExpandedListingId(null)
       return
@@ -579,18 +578,16 @@ export default function MyListings() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                    {isActive && (
-                      <button
-                        type="button"
-                        onClick={() => handleToggleAvailability(listing)}
-                        className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${isExpanded
-                          ? 'bg-[#0C0C0E] text-white'
-                          : 'border border-[#D4D4D8] bg-white text-[#0C0C0E] hover:border-[#0C0C0E]'
-                          }`}
-                      >
-                        {isExpanded ? 'Hide Availability' : 'Availability'}
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleToggleAvailability(listing)}
+                      className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${isExpanded
+                        ? 'bg-[#0C0C0E] text-white'
+                        : 'border border-[#D4D4D8] bg-white text-[#0C0C0E] hover:border-[#0C0C0E]'
+                        }`}
+                    >
+                      {isExpanded ? 'Hide Availability' : 'Availability'}
+                    </button>
                     <button
                       type="button"
                       onClick={() => openEditModal(listing)}
@@ -612,11 +609,11 @@ export default function MyListings() {
 
                 {!isActive && (
                   <p className="mt-4 rounded-xl border border-[#E4E4E7] bg-[#FAFAF8] px-3.5 py-2.5 text-xs text-[#52525B]">
-                    This listing is inactive and hidden from driver search. Availability rules cannot be viewed or modified for inactive listings.
+                    This listing is inactive and hidden from driver search and bookings.
                   </p>
                 )}
 
-                {isActive && isExpanded && (
+                {isExpanded && (
                   <div className="mt-5 border-t border-[#E4E4E7] pt-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-sm font-semibold text-[#0C0C0E]">
