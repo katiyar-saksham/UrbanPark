@@ -104,10 +104,16 @@ public class ListingService {
     }
 
     @Transactional(readOnly = true)
-    public List<AvailabilityRuleResponse> getRules(Long listingId) {
+    public List<AvailabilityRuleResponse> getRules(Long listingId, String requesterEmail) {
         Listing listing = listingRepository.findById(listingId)
-                .filter(l -> Boolean.TRUE.equals(l.getActive()))
                 .orElseThrow(() -> new NotFoundException("Listing not found"));
+
+        boolean isActive = Boolean.TRUE.equals(listing.getActive());
+        boolean isOwner = requesterEmail != null
+                && listing.getOwner().getEmail().equalsIgnoreCase(requesterEmail);
+        if (!isActive && !isOwner) {
+            throw new NotFoundException("Listing not found");
+        }
 
         return availabilityRuleRepository.findByListingId(listing.getId()).stream()
                 .map(this::toRuleResponse)
