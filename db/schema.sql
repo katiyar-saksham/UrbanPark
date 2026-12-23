@@ -47,6 +47,8 @@ CREATE TABLE bookings (
     total_amount DECIMAL(10,2) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
     payment_status VARCHAR(20) NOT NULL DEFAULT 'UNPAID',
+    checkin_code VARCHAR(6) NULL,
+    checkin_attempts INT NOT NULL DEFAULT 0,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_bookings_listing FOREIGN KEY (listing_id) REFERENCES listings(id),
     CONSTRAINT fk_bookings_driver FOREIGN KEY (driver_id) REFERENCES users(id),

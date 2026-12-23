@@ -34,7 +34,7 @@ public interface ListingRepository extends JpaRepository<Listing, Long> {
               AND NOT EXISTS (
                   SELECT 1 FROM bookings b
                   WHERE b.listing_id = l.id
-                    AND b.status IN ('PENDING', 'CONFIRMED')
+                    AND b.status IN ('PENDING', 'CONFIRMED', 'CHECKED_IN')
                     AND b.start_time < :windowEnd
                     AND b.end_time > :windowStart
               )

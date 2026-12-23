@@ -47,6 +47,12 @@ public class Booking {
     @Column(name = "payment_status", nullable = false, length = 20)
     private PaymentStatus paymentStatus = PaymentStatus.UNPAID;
 
+    @Column(name = "checkin_code", length = 6)
+    private String checkinCode;
+
+    @Column(name = "checkin_attempts", nullable = false)
+    private int checkinAttempts = 0;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 

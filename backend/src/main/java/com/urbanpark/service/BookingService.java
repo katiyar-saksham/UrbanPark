@@ -37,7 +37,7 @@ import java.util.List;
 public class BookingService {
 
     private static final List<BookingStatus> ACTIVE_BOOKING_STATUSES =
-            List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED);
+            List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN);
 
     private final BookingRepository bookingRepository;
     private final ListingRepository listingRepository;
