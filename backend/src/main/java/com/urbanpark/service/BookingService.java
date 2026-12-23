@@ -44,8 +44,8 @@ public class BookingService {
     private final AvailabilityRuleRepository availabilityRuleRepository;
     private final UserRepository userRepository;
 
-    @Value("${app.booking.pending-expiry-minutes:15}")
-    private long pendingExpiryMinutes = 15;
+    @Value("${app.booking.pending-expiry-minutes:30}")
+    private long pendingExpiryMinutes = 30;
 
     @Transactional
     public BookingResponse createBooking(String driverEmail, BookingRequest request) {

@@ -8,7 +8,7 @@ UrbanPark is a peer-to-peer parking slot sharing platform for India where space 
 - Owner listing management (create, update, soft-deactivate) and non-overlapping weekly availability rules
 - Public geospatial parking search (`ST_Distance_Sphere` + bounding box) filtered by date, time window, radius, and vehicle type (`BIKE`, `CAR`, `SUV`)
 - Concurrency-safe booking creation with pessimistic row locking to prevent double bookings
-- Booking lifecycle transitions (`PENDING` -> `CONFIRMED` -> `COMPLETED`, `CANCELLED` with mock refund), automatic expiry of stale `PENDING` bookings (`@Scheduled`, default 15 min), and simulated payment
+- Booking lifecycle transitions (`PENDING` -> `CONFIRMED` -> `COMPLETED`, `CANCELLED` with mock refund), automatic expiry of stale `PENDING` bookings (`@Scheduled`, default 30 min), and simulated payment
 - Owner dashboard for listing management, booking history, status filtering, and earnings breakdown (gross, platform fee, net)
 - OpenAPI / Swagger UI documentation with Bearer JWT support
 

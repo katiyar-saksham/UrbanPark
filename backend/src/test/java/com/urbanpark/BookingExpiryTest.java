@@ -1,5 +1,6 @@
 package com.urbanpark;
 
+import com.urbanpark.config.AppTime;
 import com.urbanpark.dto.BookingRequest;
 import com.urbanpark.entity.AvailabilityRule;
 import com.urbanpark.entity.Booking;
@@ -26,7 +27,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.ZoneId;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -35,8 +35,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 @SpringBootTest
 @ActiveProfiles("test")
 class BookingExpiryTest {
-
-    private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
 
     @Autowired
     private BookingService bookingService;
@@ -93,7 +91,7 @@ class BookingExpiryTest {
         listing.setActive(true);
         listing = listingRepository.save(listing);
 
-        LocalDate targetDate = LocalDate.now(IST).plusDays(4);
+        LocalDate targetDate = AppTime.nowDate().plusDays(4);
         AvailabilityRule rule = new AvailabilityRule();
         rule.setListing(listing);
         rule.setDayOfWeek(targetDate.getDayOfWeek());
@@ -119,7 +117,7 @@ class BookingExpiryTest {
 
     @Test
     void expireStalePendingBookings_cancelsExpiredPendingAndLeavesConfirmedUntouched() {
-        LocalDate targetDate = LocalDate.now(IST).plusDays(4);
+        LocalDate targetDate = AppTime.nowDate().plusDays(4);
 
         Booking expiredPending = new Booking();
         expiredPending.setListing(listing);
@@ -129,7 +127,7 @@ class BookingExpiryTest {
         expiredPending.setTotalAmount(new BigDecimal("40.00"));
         expiredPending.setStatus(BookingStatus.PENDING);
         expiredPending.setPaymentStatus(PaymentStatus.UNPAID);
-        expiredPending.setCreatedAt(LocalDateTime.now().minusMinutes(20));
+        expiredPending.setCreatedAt(AppTime.nowDateTime().minusMinutes(31));
         expiredPending = bookingRepository.save(expiredPending);
 
         Booking freshPending = new Booking();
@@ -140,7 +138,7 @@ class BookingExpiryTest {
         freshPending.setTotalAmount(new BigDecimal("40.00"));
         freshPending.setStatus(BookingStatus.PENDING);
         freshPending.setPaymentStatus(PaymentStatus.UNPAID);
-        freshPending.setCreatedAt(LocalDateTime.now().minusMinutes(2));
+        freshPending.setCreatedAt(AppTime.nowDateTime().minusMinutes(29));
         freshPending = bookingRepository.save(freshPending);
 
         Booking oldConfirmed = new Booking();
@@ -151,7 +149,7 @@ class BookingExpiryTest {
         oldConfirmed.setTotalAmount(new BigDecimal("40.00"));
         oldConfirmed.setStatus(BookingStatus.CONFIRMED);
         oldConfirmed.setPaymentStatus(PaymentStatus.UNPAID);
-        oldConfirmed.setCreatedAt(LocalDateTime.now().minusMinutes(30));
+        oldConfirmed.setCreatedAt(AppTime.nowDateTime().minusMinutes(35));
         oldConfirmed = bookingRepository.save(oldConfirmed);
 
         bookingService.expireStalePendingBookings();
