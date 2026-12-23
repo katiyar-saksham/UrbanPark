@@ -138,13 +138,13 @@ class BookingCompletionTest {
         return bookingRepository.save(booking);
     }
 
-    private Booking createConfirmedBooking(LocalDateTime startTime, PaymentStatus paymentStatus) {
-        return createBooking(startTime, BookingStatus.CONFIRMED, paymentStatus);
+    private Booking createCheckedInBooking(LocalDateTime startTime, PaymentStatus paymentStatus) {
+        return createBooking(startTime, BookingStatus.CHECKED_IN, paymentStatus);
     }
 
     @Test
-    void paidCompletionAtOrAfterStart_succeeds() throws Exception {
-        Booking booking = createConfirmedBooking(AppTime.nowDateTime().minusMinutes(10), PaymentStatus.PAID);
+    void checkedInPaidCompletion_succeeds() throws Exception {
+        Booking booking = createCheckedInBooking(AppTime.nowDateTime().minusMinutes(10), PaymentStatus.PAID);
 
         mockMvc.perform(patch("/api/bookings/" + booking.getId() + "/complete")
                         .header("Authorization", ownerToken))
@@ -157,8 +157,22 @@ class BookingCompletionTest {
     }
 
     @Test
-    void unpaidCompletion_returns409() throws Exception {
-        Booking booking = createConfirmedBooking(AppTime.nowDateTime().minusMinutes(10), PaymentStatus.UNPAID);
+    void earlyCheckOutAfterCheckIn_succeeds() throws Exception {
+        Booking booking = createCheckedInBooking(AppTime.nowDateTime().plusMinutes(10), PaymentStatus.PAID);
+
+        mockMvc.perform(patch("/api/bookings/" + booking.getId() + "/complete")
+                        .header("Authorization", ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.paymentStatus").value("PAID"));
+
+        Booking reloaded = bookingRepository.findById(booking.getId()).orElseThrow();
+        assertEquals(BookingStatus.COMPLETED, reloaded.getStatus());
+    }
+
+    @Test
+    void confirmedPaidCompletion_returns409() throws Exception {
+        Booking booking = createBooking(AppTime.nowDateTime().minusMinutes(10), BookingStatus.CONFIRMED, PaymentStatus.PAID);
 
         mockMvc.perform(patch("/api/bookings/" + booking.getId() + "/complete")
                         .header("Authorization", ownerToken))
@@ -169,27 +183,44 @@ class BookingCompletionTest {
     }
 
     @Test
-    void paidCompletionBeforeStart_returns409() throws Exception {
-        Booking booking = createConfirmedBooking(AppTime.nowDateTime().plusHours(1), PaymentStatus.PAID);
+    void doubleCheckOut_returns409() throws Exception {
+        Booking booking = createCheckedInBooking(AppTime.nowDateTime().minusMinutes(10), PaymentStatus.PAID);
+
+        mockMvc.perform(patch("/api/bookings/" + booking.getId() + "/complete")
+                        .header("Authorization", ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"));
 
         mockMvc.perform(patch("/api/bookings/" + booking.getId() + "/complete")
                         .header("Authorization", ownerToken))
                 .andExpect(status().isConflict());
 
         Booking reloaded = bookingRepository.findById(booking.getId()).orElseThrow();
-        assertEquals(BookingStatus.CONFIRMED, reloaded.getStatus());
+        assertEquals(BookingStatus.COMPLETED, reloaded.getStatus());
+    }
+
+    @Test
+    void unpaidCompletion_returns409() throws Exception {
+        Booking booking = createCheckedInBooking(AppTime.nowDateTime().minusMinutes(10), PaymentStatus.UNPAID);
+
+        mockMvc.perform(patch("/api/bookings/" + booking.getId() + "/complete")
+                        .header("Authorization", ownerToken))
+                .andExpect(status().isConflict());
+
+        Booking reloaded = bookingRepository.findById(booking.getId()).orElseThrow();
+        assertEquals(BookingStatus.CHECKED_IN, reloaded.getStatus());
     }
 
     @Test
     void anotherOwnerCompletion_returns403() throws Exception {
-        Booking booking = createConfirmedBooking(AppTime.nowDateTime().minusMinutes(10), PaymentStatus.PAID);
+        Booking booking = createCheckedInBooking(AppTime.nowDateTime().minusMinutes(10), PaymentStatus.PAID);
 
         mockMvc.perform(patch("/api/bookings/" + booking.getId() + "/complete")
                         .header("Authorization", otherOwnerToken))
                 .andExpect(status().isForbidden());
 
         Booking reloaded = bookingRepository.findById(booking.getId()).orElseThrow();
-        assertEquals(BookingStatus.CONFIRMED, reloaded.getStatus());
+        assertEquals(BookingStatus.CHECKED_IN, reloaded.getStatus());
     }
 
     @Test
@@ -218,13 +249,13 @@ class BookingCompletionTest {
 
     @Test
     void driverCompletion_returns403() throws Exception {
-        Booking booking = createConfirmedBooking(AppTime.nowDateTime().minusMinutes(10), PaymentStatus.PAID);
+        Booking booking = createCheckedInBooking(AppTime.nowDateTime().minusMinutes(10), PaymentStatus.PAID);
 
         mockMvc.perform(patch("/api/bookings/" + booking.getId() + "/complete")
                         .header("Authorization", driverToken))
                 .andExpect(status().isForbidden());
 
         Booking reloaded = bookingRepository.findById(booking.getId()).orElseThrow();
-        assertEquals(BookingStatus.CONFIRMED, reloaded.getStatus());
+        assertEquals(BookingStatus.CHECKED_IN, reloaded.getStatus());
     }
 }

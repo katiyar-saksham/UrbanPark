@@ -254,7 +254,7 @@ class BookingCheckinCodeTest {
         booking.setStartTime(start);
         booking.setEndTime(start.plusHours(2));
         booking.setTotalAmount(new BigDecimal("100.00"));
-        booking.setStatus(BookingStatus.CONFIRMED);
+        booking.setStatus(BookingStatus.CHECKED_IN);
         booking.setPaymentStatus(PaymentStatus.PAID);
         booking.setCheckinCode("042007");
         booking = bookingRepository.save(booking);

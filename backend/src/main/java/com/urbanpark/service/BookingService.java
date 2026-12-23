@@ -265,14 +265,11 @@ public class BookingService {
         if (!booking.getListing().getOwner().getId().equals(currentUser.getId())) {
             throw new ForbiddenException("Only the listing owner can complete this booking");
         }
-        if (booking.getStatus() != BookingStatus.CONFIRMED) {
-            throw new ConflictException("Only CONFIRMED bookings can be completed");
+        if (booking.getStatus() != BookingStatus.CHECKED_IN) {
+            throw new ConflictException("Only CHECKED_IN bookings can be completed");
         }
         if (booking.getPaymentStatus() != PaymentStatus.PAID) {
             throw new ConflictException("Only PAID bookings can be completed");
-        }
-        if (AppTime.nowDateTime().isBefore(booking.getStartTime())) {
-            throw new ConflictException("Cannot complete a booking before its start time");
         }
 
         booking.setStatus(BookingStatus.COMPLETED);

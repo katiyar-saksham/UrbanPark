@@ -57,9 +57,10 @@ public class OwnerService {
 
         long pendingCount = counts.getOrDefault(BookingStatus.PENDING, 0L);
         long confirmedCount = counts.getOrDefault(BookingStatus.CONFIRMED, 0L);
+        long checkedInCount = counts.getOrDefault(BookingStatus.CHECKED_IN, 0L);
         long completedCount = counts.getOrDefault(BookingStatus.COMPLETED, 0L);
         long cancelledCount = counts.getOrDefault(BookingStatus.CANCELLED, 0L);
-        long totalBookings = pendingCount + confirmedCount + completedCount + cancelledCount;
+        long totalBookings = pendingCount + confirmedCount + checkedInCount + completedCount + cancelledCount;
 
         BigDecimal grossEarnings = bookingRepository.sumPaidCompletedForOwner(owner.getId())
                 .setScale(2, RoundingMode.HALF_UP);
@@ -73,6 +74,7 @@ public class OwnerService {
                 totalBookings,
                 pendingCount,
                 confirmedCount,
+                checkedInCount,
                 completedCount,
                 cancelledCount,
                 grossEarnings,
