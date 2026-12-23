@@ -9,6 +9,7 @@ import { formatPrice } from '../../utils/format'
 const STATUS_BREAKDOWN = [
   { key: 'pendingCount', label: 'Pending', barClass: 'bg-amber-400' },
   { key: 'confirmedCount', label: 'Confirmed', barClass: 'bg-blue-500' },
+  { key: 'checkedInCount', label: 'Checked in', barClass: 'bg-indigo-500' },
   { key: 'completedCount', label: 'Completed', barClass: 'bg-green-600' },
   { key: 'cancelledCount', label: 'Cancelled', barClass: 'bg-zinc-400' },
 ]

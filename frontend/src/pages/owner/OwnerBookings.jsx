@@ -6,12 +6,20 @@ import ErrorMessage from '../../components/ErrorMessage'
 import Spinner from '../../components/Spinner'
 import StatusBadge from '../../components/StatusBadge'
 import { getErrorMessage } from '../../utils/errors'
-import { formatDateLong, formatPrice, parseDateTime, parseIstDateTimeMs } from '../../utils/format'
+import {
+  currentIstTimeString,
+  formatDateLong,
+  formatPrice,
+  parseDateTime,
+  parseIstDateTimeMs,
+  todayString,
+} from '../../utils/format'
 
 const FILTERS = [
   { key: 'ACTIVE', label: 'Active' },
   { key: 'PENDING', label: 'Pending' },
   { key: 'CONFIRMED', label: 'Confirmed' },
+  { key: 'CHECKED_IN', label: 'Checked in' },
   { key: 'COMPLETED', label: 'Completed' },
   { key: 'CANCELLED', label: 'Cancelled' },
   { key: 'ALL', label: 'All' },
@@ -48,6 +56,9 @@ export default function OwnerBookings() {
   const [actionError, setActionError] = useState('')
   const [dialog, setDialog] = useState(null)
   const [acting, setActing] = useState(false)
+  const [codeByBooking, setCodeByBooking] = useState({})
+  const [checkingInId, setCheckingInId] = useState(null)
+  const [checkinErrorByBooking, setCheckinErrorByBooking] = useState({})
   const [nowMs, setNowMs] = useState(() => Date.now())
 
   useEffect(() => {
@@ -80,18 +91,42 @@ export default function OwnerBookings() {
 
   const counts = {
     ALL: bookings.length,
-    ACTIVE: bookings.filter((b) => b.status === 'PENDING' || b.status === 'CONFIRMED').length,
+    ACTIVE: bookings.filter(
+      (b) => b.status === 'PENDING' || b.status === 'CONFIRMED' || b.status === 'CHECKED_IN',
+    ).length,
     PENDING: bookings.filter((b) => b.status === 'PENDING').length,
     CONFIRMED: bookings.filter((b) => b.status === 'CONFIRMED').length,
+    CHECKED_IN: bookings.filter((b) => b.status === 'CHECKED_IN').length,
     COMPLETED: bookings.filter((b) => b.status === 'COMPLETED').length,
     CANCELLED: bookings.filter((b) => b.status === 'CANCELLED').length,
   }
 
   const filteredBookings = bookings.filter((b) => {
-    if (filter === 'ACTIVE') return b.status === 'PENDING' || b.status === 'CONFIRMED'
+    if (filter === 'ACTIVE') {
+      return b.status === 'PENDING' || b.status === 'CONFIRMED' || b.status === 'CHECKED_IN'
+    }
     if (filter === 'ALL') return true
     return b.status === filter
   })
+
+  const handleCheckIn = async (e, bookingId) => {
+    e.preventDefault()
+    const code = (codeByBooking[bookingId] || '').trim()
+    setCheckingInId(bookingId)
+    setCheckinErrorByBooking((prev) => ({ ...prev, [bookingId]: '' }))
+    setActionError('')
+    setSuccessBanner('')
+    try {
+      const res = await apiClient.patch(`/api/bookings/${bookingId}/check-in`, { code })
+      setBookings((prev) => prev.map((b) => (b.id === res.data.id ? res.data : b)))
+      setCodeByBooking((prev) => ({ ...prev, [bookingId]: '' }))
+      setSuccessBanner('Driver checked in.')
+    } catch (err) {
+      setCheckinErrorByBooking((prev) => ({ ...prev, [bookingId]: getErrorMessage(err) }))
+    } finally {
+      setCheckingInId(null)
+    }
+  }
 
   const handleConfirmAction = async () => {
     if (!dialog) return
@@ -121,7 +156,15 @@ export default function OwnerBookings() {
       return `Confirm ${summary} for ${dialog.booking.listingTitle}?`
     }
     if (dialog.type === 'complete') {
-      return `Mark ${summary} as completed? This can only be done at or after the booking start time.`
+      return `Mark ${summary} as checked out and completed?`
+    }
+    if (dialog.booking.status === 'CONFIRMED') {
+      const endMs = parseIstDateTimeMs(dialog.booking.endTime)
+      if (endMs !== null && nowMs > endMs) {
+        return dialog.booking.paymentStatus === 'PAID'
+          ? `Mark ${summary} as a no-show and refund the demo payment?`
+          : `Mark ${summary} as a no-show and cancel?`
+      }
     }
     return dialog.booking.paymentStatus === 'PAID'
       ? `Cancel ${summary}? The demo payment will be refunded.`
@@ -227,16 +270,29 @@ export default function OwnerBookings() {
             {filteredBookings.map((booking) => {
               const start = parseDateTime(booking.startTime)
               const end = parseDateTime(booking.endTime)
-              const canTransition = booking.status === 'PENDING' || booking.status === 'CONFIRMED'
               const isPaid = booking.paymentStatus === 'PAID'
               const startMs = parseIstDateTimeMs(booking.startTime)
-              const hasStarted = startMs !== null && nowMs >= startMs
-              const canComplete = isPaid && hasStarted
-              const completeBlockedReason = !isPaid
+              const endMs = parseIstDateTimeMs(booking.endTime)
+              const windowOpenMs = startMs !== null ? startMs - 15 * 60 * 1000 : null
+              const beforeStart = startMs !== null && nowMs < startMs
+              const afterEnd = endMs !== null && nowMs > endMs
+              const inCheckinWindow =
+                windowOpenMs !== null && endMs !== null && nowMs >= windowOpenMs && nowMs <= endMs
+              const canCheckIn = isPaid && inCheckinWindow
+              const checkinBlockedReason = !isPaid
                 ? 'Awaiting driver payment'
-                : !hasStarted
-                  ? `Can be completed from ${formatDateLong(start.date)}, ${start.time} IST`
-                  : ''
+                : windowOpenMs !== null && nowMs < windowOpenMs
+                  ? `Check-in opens at ${formatDateLong(todayString(windowOpenMs))}, ${currentIstTimeString(windowOpenMs)} IST`
+                  : afterEnd
+                    ? 'Check-in window ended'
+                    : ''
+              const showCancelForConfirmed = booking.status === 'CONFIRMED' && (beforeStart || afterEnd)
+              const canTransition =
+                booking.status === 'PENDING' ||
+                booking.status === 'CONFIRMED' ||
+                booking.status === 'CHECKED_IN'
+              const codeValue = codeByBooking[booking.id] || ''
+              const checkinError = checkinErrorByBooking[booking.id] || ''
 
               return (
                 <article
@@ -276,42 +332,92 @@ export default function OwnerBookings() {
                   </div>
 
                   {canTransition && (
-                    <div className="mt-4 flex flex-wrap items-center justify-end gap-2.5">
-                      {booking.status === 'CONFIRMED' && completeBlockedReason && (
-                        <p className="mr-auto text-xs font-medium text-[#52525B]">
-                          {completeBlockedReason}
+                    <div className="mt-4 space-y-2 border-t border-[#F4F4F5] pt-3.5">
+                      <div className="flex flex-wrap items-center justify-end gap-2.5">
+                        {booking.status === 'CONFIRMED' && checkinBlockedReason && (
+                          <p className="mr-auto text-xs font-medium text-[#52525B]">
+                            {checkinBlockedReason}
+                          </p>
+                        )}
+                        {booking.status === 'PENDING' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setDialog({ type: 'confirm', booking })}
+                              className="rounded-full bg-[#0C0C0E] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#E04826]"
+                            >
+                              Confirm
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDialog({ type: 'cancel', booking })}
+                              className="rounded-full border border-red-200 bg-white px-5 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50"
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        )}
+                        {booking.status === 'CONFIRMED' && (
+                          <>
+                            <form
+                              onSubmit={(e) => handleCheckIn(e, booking.id)}
+                              className="flex flex-wrap items-center gap-2"
+                            >
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={6}
+                                value={codeValue}
+                                disabled={!canCheckIn || checkingInId === booking.id}
+                                onChange={(e) => {
+                                  const val = e.target.value
+                                  setCodeByBooking((prev) => ({ ...prev, [booking.id]: val }))
+                                  if (checkinError) {
+                                    setCheckinErrorByBooking((prev) => ({ ...prev, [booking.id]: '' }))
+                                  }
+                                }}
+                                placeholder="6-digit code"
+                                aria-label="Driver check-in code"
+                                className="w-32 rounded-full border border-[#D4D4D8] bg-white px-3.5 py-1.5 text-xs tabular-nums text-[#0C0C0E] focus:border-[#0C0C0E] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#F4F4F5] disabled:text-[#71717A]"
+                              />
+                              <button
+                                type="submit"
+                                disabled={!canCheckIn || checkingInId === booking.id}
+                                className={
+                                  canCheckIn
+                                    ? 'rounded-full bg-[#E04826] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#C63A1B] disabled:opacity-60'
+                                    : 'cursor-not-allowed rounded-full bg-[#E4E4E7] px-5 py-2 text-xs font-semibold text-[#71717A]'
+                                }
+                              >
+                                {checkingInId === booking.id ? 'Checking in...' : 'Check in'}
+                              </button>
+                            </form>
+                            {showCancelForConfirmed && (
+                              <button
+                                type="button"
+                                onClick={() => setDialog({ type: 'cancel', booking })}
+                                className="rounded-full border border-red-200 bg-white px-5 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50"
+                              >
+                                {afterEnd ? 'Mark no-show and refund' : 'Cancel'}
+                              </button>
+                            )}
+                          </>
+                        )}
+                        {booking.status === 'CHECKED_IN' && (
+                          <button
+                            type="button"
+                            onClick={() => setDialog({ type: 'complete', booking })}
+                            className="rounded-full bg-[#E04826] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#C63A1B]"
+                          >
+                            Complete
+                          </button>
+                        )}
+                      </div>
+                      {booking.status === 'CONFIRMED' && checkinError && (
+                        <p className="text-xs font-medium text-red-600" role="alert">
+                          {checkinError}
                         </p>
                       )}
-                      {booking.status === 'PENDING' && (
-                        <button
-                          type="button"
-                          onClick={() => setDialog({ type: 'confirm', booking })}
-                          className="rounded-full bg-[#0C0C0E] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#E04826]"
-                        >
-                          Confirm
-                        </button>
-                      )}
-                      {booking.status === 'CONFIRMED' && (
-                        <button
-                          type="button"
-                          disabled={!canComplete}
-                          onClick={() => setDialog({ type: 'complete', booking })}
-                          className={
-                            canComplete
-                              ? 'rounded-full bg-[#E04826] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#C63A1B]'
-                              : 'cursor-not-allowed rounded-full bg-[#E4E4E7] px-5 py-2 text-xs font-semibold text-[#71717A]'
-                          }
-                        >
-                          Complete
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setDialog({ type: 'cancel', booking })}
-                        className="rounded-full border border-red-200 bg-white px-5 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50"
-                      >
-                        Cancel
-                      </button>
                     </div>
                   )}
                 </article>

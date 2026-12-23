@@ -53,13 +53,17 @@ export default function MyBookings() {
 
   const counts = {
     ALL: bookings.length,
-    ACTIVE: bookings.filter((b) => b.status === 'PENDING' || b.status === 'CONFIRMED').length,
+    ACTIVE: bookings.filter(
+      (b) => b.status === 'PENDING' || b.status === 'CONFIRMED' || b.status === 'CHECKED_IN',
+    ).length,
     COMPLETED: bookings.filter((b) => b.status === 'COMPLETED').length,
     CANCELLED: bookings.filter((b) => b.status === 'CANCELLED').length,
   }
 
   const filteredBookings = bookings.filter((b) => {
-    if (filter === 'ACTIVE') return b.status === 'PENDING' || b.status === 'CONFIRMED'
+    if (filter === 'ACTIVE') {
+      return b.status === 'PENDING' || b.status === 'CONFIRMED' || b.status === 'CHECKED_IN'
+    }
     if (filter === 'COMPLETED') return b.status === 'COMPLETED'
     if (filter === 'CANCELLED') return b.status === 'CANCELLED'
     return true
@@ -220,6 +224,22 @@ export default function MyBookings() {
                       {formatPrice(booking.totalAmount)}
                     </p>
                   </div>
+
+                  {booking.status === 'CONFIRMED' &&
+                    booking.paymentStatus === 'PAID' &&
+                    booking.checkinCode && (
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E4E4E7] bg-[#FAFAF8] px-4 py-3">
+                        <div>
+                          <p className="text-xs font-semibold text-[#0C0C0E]">Check-in code</p>
+                          <p className="text-[11px] text-[#52525B]">
+                            Share this code with the owner on arrival (valid 15 min before start until end).
+                          </p>
+                        </div>
+                        <span className="tabular-nums rounded-lg border border-[#D4D4D8] bg-white px-3.5 py-1.5 text-lg font-bold tracking-[0.22em] text-[#0C0C0E]">
+                          {booking.checkinCode}
+                        </span>
+                      </div>
+                    )}
 
                   {(booking.status === 'PENDING' || booking.status === 'CONFIRMED') && (
                     <div className="mt-4 flex flex-wrap items-center justify-end gap-2.5">

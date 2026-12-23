@@ -1,6 +1,7 @@
 const BOOKING_STYLES = {
   PENDING: 'border border-amber-300/80 bg-amber-50 text-amber-800',
   CONFIRMED: 'border border-blue-300/80 bg-blue-50 text-blue-800',
+  CHECKED_IN: 'border border-indigo-300/80 bg-indigo-50 text-indigo-800',
   COMPLETED: 'border border-green-300/80 bg-green-50 text-green-800',
   CANCELLED: 'border border-zinc-300 bg-zinc-100 text-zinc-700',
 }
