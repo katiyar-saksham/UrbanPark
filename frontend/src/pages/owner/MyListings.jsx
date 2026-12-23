@@ -81,7 +81,7 @@ export default function MyListings() {
   const [listings, setListings] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [filter, setFilter] = useState('ALL')
+  const [filter, setFilter] = useState('ACTIVE')
 
   const [successBanner, setSuccessBanner] = useState('')
   const [actionError, setActionError] = useState('')
@@ -460,9 +460,9 @@ export default function MyListings() {
       {!loading && !error && listings.length > 0 && (
         <div className="mt-5 flex flex-wrap gap-2">
           {[
-            { key: 'ALL', label: 'All' },
             { key: 'ACTIVE', label: 'Active' },
             { key: 'INACTIVE', label: 'Inactive' },
+            { key: 'ALL', label: 'All' },
           ].map((tab) => {
             const activeTab = filter === tab.key
             return (

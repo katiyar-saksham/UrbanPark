@@ -9,10 +9,10 @@ import { getErrorMessage } from '../utils/errors'
 import { formatDateLong, formatPrice, parseDateTime } from '../utils/format'
 
 const FILTERS = [
-  { key: 'ALL', label: 'All' },
   { key: 'ACTIVE', label: 'Active' },
   { key: 'COMPLETED', label: 'Completed' },
   { key: 'CANCELLED', label: 'Cancelled' },
+  { key: 'ALL', label: 'All' },
 ]
 
 export default function MyBookings() {
@@ -22,7 +22,7 @@ export default function MyBookings() {
   const [bookings, setBookings] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [filter, setFilter] = useState('ALL')
+  const [filter, setFilter] = useState('ACTIVE')
 
   const [successBanner, setSuccessBanner] = useState(
     justBookedId ? 'Booking requested. The owner will confirm it shortly.' : '',

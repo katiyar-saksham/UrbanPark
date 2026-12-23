@@ -9,11 +9,12 @@ import { getErrorMessage } from '../../utils/errors'
 import { formatDateLong, formatPrice, parseDateTime, parseIstDateTimeMs } from '../../utils/format'
 
 const FILTERS = [
-  { key: 'ALL', label: 'All' },
+  { key: 'ACTIVE', label: 'Active' },
   { key: 'PENDING', label: 'Pending' },
   { key: 'CONFIRMED', label: 'Confirmed' },
   { key: 'COMPLETED', label: 'Completed' },
   { key: 'CANCELLED', label: 'Cancelled' },
+  { key: 'ALL', label: 'All' },
 ]
 
 const DIALOG_COPY = {
@@ -41,7 +42,7 @@ export default function OwnerBookings() {
   const [bookings, setBookings] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [filter, setFilter] = useState('ALL')
+  const [filter, setFilter] = useState('ACTIVE')
 
   const [successBanner, setSuccessBanner] = useState('')
   const [actionError, setActionError] = useState('')
@@ -79,14 +80,18 @@ export default function OwnerBookings() {
 
   const counts = {
     ALL: bookings.length,
+    ACTIVE: bookings.filter((b) => b.status === 'PENDING' || b.status === 'CONFIRMED').length,
     PENDING: bookings.filter((b) => b.status === 'PENDING').length,
     CONFIRMED: bookings.filter((b) => b.status === 'CONFIRMED').length,
     COMPLETED: bookings.filter((b) => b.status === 'COMPLETED').length,
     CANCELLED: bookings.filter((b) => b.status === 'CANCELLED').length,
   }
 
-  const filteredBookings =
-    filter === 'ALL' ? bookings : bookings.filter((b) => b.status === filter)
+  const filteredBookings = bookings.filter((b) => {
+    if (filter === 'ACTIVE') return b.status === 'PENDING' || b.status === 'CONFIRMED'
+    if (filter === 'ALL') return true
+    return b.status === filter
+  })
 
   const handleConfirmAction = async () => {
     if (!dialog) return
